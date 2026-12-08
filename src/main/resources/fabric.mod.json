@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "function_curve_plotter",
+  "version": "1.0.0",
+  "name": "Function Curve Plotter",
+  "description": "在 Minecraft 中输入数学函数，用方块绘制 2D / 3D 函数曲线、图像。支持自定义定义域、缩放、方块类型、预览与撤销。",
+  "authors": [
+    "RailwayLoverLM"
+  ],
+  "contact": {
+    "repo": "https://github.com/oolongmen-labs/function-curve-plotter"
+  },
+  "license": "MIT",
+  "icon": "assets/function_curve_plotter/icon.png",
+  "environment": "*",
+  "depends": {
+    "fabric-api": ">=0.90.0"
+  },
+  "entrypoints": {
+    "main": [
+      "com.lamian.functioncurveplotter.FunctionCurvePlotterMod"
+    ]
+  }
+}
