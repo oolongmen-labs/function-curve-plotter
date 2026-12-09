@@ -39,6 +39,16 @@ public final class FcpCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
+        var allDraw = Commands.argument("domain", StringArgumentType.string())
+                .then(Commands.argument("step", DoubleArgumentType.doubleArg())
+                        .then(Commands.argument("block", BlockStateArgument.block(context))
+                                .executes(ctx -> drawSystem(ctx, false))));
+        var singleDraw = Commands.argument("curveName", StringArgumentType.word())
+                .then(Commands.argument("domain", StringArgumentType.string())
+                        .then(Commands.argument("step", DoubleArgumentType.doubleArg())
+                                .then(Commands.argument("block", BlockStateArgument.block(context))
+                                        .executes(ctx -> drawSystem(ctx, true)))));
+
         dispatcher.register(Commands.literal("fcp")
                 .then(Commands.literal("system")
                         .then(Commands.literal("create")
@@ -74,18 +84,8 @@ public final class FcpCommands {
                                         .executes(FcpCommands::curveList))))
                 .then(Commands.literal("draw")
                         .then(Commands.argument("system", StringArgumentType.word())
-                                // 绘制指定坐标系的全部曲线
-                                .then(Commands.argument("domain", StringArgumentType.string())
-                                        .then(Commands.argument("step", DoubleArgumentType.doubleArg())
-                                                .then(Commands.argument("block", BlockStateArgument.block(context))
-                                                        .executes(ctx -> drawSystem(ctx, false))))))
-                                // 绘制坐标系中的单条曲线
-                                .then(Commands.argument("curveName", StringArgumentType.word())
-                                        .then(Commands.argument("domain", StringArgumentType.string())
-                                                .then(Commands.argument("step", DoubleArgumentType.doubleArg())
-                                                        .then(Commands.argument("block", BlockStateArgument.block(context))
-                                                                .executes(ctx -> drawSystem(ctx, true))))))))) 
-        );
+                                .then(allDraw)
+                                .then(singleDraw))));
     }
 
     // ---- 坐标系 ----
