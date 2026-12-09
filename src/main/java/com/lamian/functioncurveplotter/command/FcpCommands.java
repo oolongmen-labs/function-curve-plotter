@@ -3,6 +3,7 @@ package com.lamian.functioncurveplotter.command;
 import com.lamian.functioncurveplotter.coord.CoordinateSystem;
 import com.lamian.functioncurveplotter.coord.Curve;
 import com.lamian.functioncurveplotter.draw.CurveDrawer;
+import com.lamian.functioncurveplotter.math.Domain;
 import com.lamian.functioncurveplotter.math.ExpressionParser;
 import com.lamian.functioncurveplotter.store.CoordinateSystemStore;
 import com.mojang.brigadier.CommandDispatcher;
@@ -74,18 +75,16 @@ public final class FcpCommands {
                 .then(Commands.literal("draw")
                         .then(Commands.argument("system", StringArgumentType.word())
                                 // 绘制指定坐标系的全部曲线
-                                .then(Commands.argument("from", DoubleArgumentType.doubleArg())
-                                        .then(Commands.argument("to", DoubleArgumentType.doubleArg())
-                                                .then(Commands.argument("step", DoubleArgumentType.doubleArg())
-                                                        .then(Commands.argument("block", BlockStateArgument.block(context))
-                                                                .executes(ctx -> drawSystem(ctx, false))))))
+                                .then(Commands.argument("domain", StringArgumentType.string())
+                                        .then(Commands.argument("step", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("block", BlockStateArgument.block(context))
+                                                        .executes(ctx -> drawSystem(ctx, false))))))
                                 // 绘制坐标系中的单条曲线
                                 .then(Commands.argument("curveName", StringArgumentType.word())
-                                        .then(Commands.argument("from", DoubleArgumentType.doubleArg())
-                                                .then(Commands.argument("to", DoubleArgumentType.doubleArg())
-                                                        .then(Commands.argument("step", DoubleArgumentType.doubleArg())
-                                                                .then(Commands.argument("block", BlockStateArgument.block(context))
-                                                                        .executes(ctx -> drawSystem(ctx, true)))))))))
+                                        .then(Commands.argument("domain", StringArgumentType.string())
+                                                .then(Commands.argument("step", DoubleArgumentType.doubleArg())
+                                                        .then(Commands.argument("block", BlockStateArgument.block(context))
+                                                                .executes(ctx -> drawSystem(ctx, true))))))))) 
         );
     }
 
@@ -267,7 +266,7 @@ public final class FcpCommands {
             source.sendSuccess(() -> Component.literal("坐标系 " + systemName + " 中没有曲线"), false);
             return 1;
         }
-        StringBuilder sb = new StringBuilder("坐标系 ").append(systemName).append(" 的曲线：");
+        StringBuilder sb = new StringBuilder("坐标系 " + systemName).append(" 的曲线：");
         for (Curve c : curves) {
             sb.append("\n- ").append(c.getName()).append("：").append(c.getExpression());
         }
@@ -308,15 +307,17 @@ public final class FcpCommands {
             }
         }
 
-        double from = DoubleArgumentType.getDouble(ctx, "from");
-        double to = DoubleArgumentType.getDouble(ctx, "to");
+        Domain domain;
+        try {
+            domain = Domain.parse(StringArgumentType.getString(ctx, "domain"));
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal("定义域非法：" + e.getMessage()));
+            return 0;
+        }
+
         double step = DoubleArgumentType.getDouble(ctx, "step");
         if (step <= 0) {
             source.sendFailure(Component.literal("步长必须大于 0"));
-            return 0;
-        }
-        if (from > to) {
-            source.sendFailure(Component.literal("定义域起点不能大于终点"));
             return 0;
         }
 
@@ -324,8 +325,11 @@ public final class FcpCommands {
         BlockState state = blockInput.getState();
         ServerLevel level = source.getLevel();
 
-        int placed = CurveDrawer.draw(level, system, targets, from, to, step, state);
-        source.sendSuccess(() -> Component.literal("绘制完成，共放置 " + placed + " 个方块"), false);
+        CurveDrawer.DrawResult result = CurveDrawer.draw(level, system, targets, domain, step, state);
+        source.sendSuccess(() -> Component.literal("绘制完成，共放置 " + result.placed() + " 个方块"), false);
+        for (String problem : result.problems()) {
+            source.sendFailure(Component.literal(problem));
+        }
         return 1;
     }
 }

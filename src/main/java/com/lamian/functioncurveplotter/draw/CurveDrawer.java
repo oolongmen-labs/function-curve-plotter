@@ -2,12 +2,14 @@ package com.lamian.functioncurveplotter.draw;
 
 import com.lamian.functioncurveplotter.coord.CoordinateSystem;
 import com.lamian.functioncurveplotter.coord.Curve;
+import com.lamian.functioncurveplotter.math.Domain;
 import com.lamian.functioncurveplotter.math.ExpressionParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -15,54 +17,79 @@ import java.util.List;
  *
  * <p>坐标换算：世界坐标 = 原点 + round(x)·横轴向量 + round(y)·纵轴向量，
  * 其中 y = f(x)。默认只替换空气方块，不破坏已有方块；越界点跳过。
+ *
+ * <p>绘制前先按曲线预扫描：某条曲线在任一采样点得到 {@code NaN}、无穷大或求值异常，
+ * 整条曲线跳过并记入报告，其余曲线照常绘制。
  */
 public final class CurveDrawer {
+
+    /** 单条曲线在报告中最多列出的坏点数量。 */
+    private static final int MAX_BAD_POINTS = 10;
 
     private CurveDrawer() {
     }
 
     /**
+     * 绘制结果。
+     *
+     * @param placed   实际放置的方块数量
+     * @param problems 被跳过的曲线及其原因（含坏点位置）
+     */
+    public record DrawResult(int placed, List<String> problems) {
+    }
+
+    /**
      * 绘制指定曲线集合。
      *
-     * @param level    目标世界
-     * @param system   坐标系
-     * @param targets  待绘制的曲线（为坐标系内曲线的子集）
-     * @param from     定义域起点（含）
-     * @param to       定义域终点（含）
-     * @param step     采样步长（必须 > 0）
-     * @param state    用于绘制的方块状态
-     * @return 实际放置的方块数量
+     * @param level   目标世界
+     * @param system  坐标系
+     * @param targets 待绘制的曲线（为坐标系内曲线的子集）
+     * @param domain  约束式定义域
+     * @param step    采样步长（必须 &gt; 0）
+     * @param state   用于绘制的方块状态
      */
-    public static int draw(ServerLevel level, CoordinateSystem system, List<Curve> targets,
-                           double from, double to, double step, BlockState state) {
-        if (step <= 0) {
-            return 0;
-        }
+    public static DrawResult draw(ServerLevel level, CoordinateSystem system, List<Curve> targets,
+                                  Domain domain, double step, BlockState state) {
+        List<String> problems = new ArrayList<>();
+        int placed = 0;
         BlockPos origin = system.getOrigin();
         Direction ax = system.getAxisX();
         Direction ay = system.getAxisY();
-        int placed = 0;
 
         for (Curve curve : targets) {
             ExpressionParser.Eval eval;
             try {
                 eval = ExpressionParser.compile(curve.getExpression());
             } catch (IllegalArgumentException e) {
-                // 表达式非法的曲线跳过，其余曲线继续绘制
+                problems.add("曲线 " + curve.getName() + " 表达式非法：" + e.getMessage());
                 continue;
             }
 
-            for (double x = from; x <= to + 1e-9; x += step) {
+            List<Double> xs = domain.samples(step);
+
+            // 预扫描：收集坏点；存在坏点则整条曲线跳过
+            List<Double> badPoints = new ArrayList<>();
+            for (double x : xs) {
                 double y;
                 try {
                     y = eval.eval(x);
                 } catch (ArithmeticException | IllegalArgumentException e) {
+                    badPoints.add(x);
                     continue;
                 }
                 if (Double.isNaN(y) || Double.isInfinite(y)) {
-                    continue;
+                    badPoints.add(x);
                 }
+            }
+            if (!badPoints.isEmpty()) {
+                problems.add("曲线 " + curve.getName() + " 在下列位置结果为无穷或非数，已整条跳过："
+                        + formatBadPoints(badPoints));
+                continue;
+            }
 
+            // 预扫描通过，正式落块
+            for (double x : xs) {
+                double y = eval.eval(x);
                 int ix = (int) Math.round(x);
                 int iy = (int) Math.round(y);
                 int wx = origin.getX() + ix * ax.getStepX() + iy * ay.getStepX();
@@ -82,6 +109,21 @@ public final class CurveDrawer {
                 }
             }
         }
-        return placed;
+        return new DrawResult(placed, problems);
+    }
+
+    private static String formatBadPoints(List<Double> badPoints) {
+        StringBuilder sb = new StringBuilder();
+        int limit = Math.min(badPoints.size(), MAX_BAD_POINTS);
+        for (int i = 0; i < limit; i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append("x=").append(badPoints.get(i));
+        }
+        if (badPoints.size() > MAX_BAD_POINTS) {
+            sb.append(" 等 ").append(badPoints.size()).append(" 处");
+        }
+        return sb.toString();
     }
 }
