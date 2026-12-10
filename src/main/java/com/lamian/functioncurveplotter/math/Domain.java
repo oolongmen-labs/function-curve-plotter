@@ -181,14 +181,14 @@ public final class Domain {
                 if (!highInclusive && Math.abs(x - high) <= EPS) {
                     continue;
                 }
-                boolean excluded = false;
-                for (double e : excluded) {
+                boolean skipped = false;
+                for (double e : this.excluded) {
                     if (Math.abs(x - e) <= EPS) {
-                        excluded = true;
+                        skipped = true;
                         break;
                     }
                 }
-                if (!excluded) {
+                if (!skipped) {
                     out.add(x);
                 }
             }
