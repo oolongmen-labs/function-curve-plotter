@@ -153,3 +153,161 @@ MIT License，详见 [LICENSE](LICENSE)。
 - 新增递归下降表达式解析器 `ExpressionParser`：支持四则、幂、括号、常用三角/代数函数与常量。
 - 新增 `/fcp` 命令树：坐标系创建/删除/列表/原点/轴设置，曲线添加/删除/列表，以及按定义域、步长、方块绘制全部或单条曲线。
 - 新增绘制逻辑 `CurveDrawer`：坐标换算、世界边界与空气方块保护，越界/非法点跳过。
+
+---
+
+# English Version
+
+Enter mathematical functions in Minecraft and draw 2D / 3D function curves and plots with blocks. Supports custom domains, scaling, block type, preview and undo.
+
+## Requirements
+
+- Minecraft Java Edition 1.20.1
+- Fabric Loader >= 0.20.1
+- Fabric API >= 0.90.0
+- Java 17
+
+## Build
+
+```bash
+./gradlew build
+```
+
+Build artifacts are located in `build/libs/`. For IDE import and development environment setup, see the [Fabric documentation](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up).
+
+## Mod Information
+
+- Mod ID: `function_curve_plotter`
+- Main entry class: `com.lamian.functioncurveplotter.FunctionCurvePlotterMod`
+- Repository: https://github.com/oolongmen-labs/function-curve-plotter
+
+## Commands
+
+All commands are prefixed with `/fcp` and require OP permission level 2. This is a server-side command-only feature; coordinate systems are persisted per world save, one JSON file per system:
+`<world save>/data/function_curve_plotter/<system name>.json`.
+
+### Coordinate System Management
+
+| Command | Description |
+| --- | --- |
+| `/fcp system create <name> <position>` | Create a system; the origin is automatically snapped to the block center (each grid component +0.5; relative `~ ~ ~` coordinates are handled the same way). Defaults to east as the horizontal axis and up as the vertical axis. |
+| `/fcp system delete <name>` | Delete the system and its save file. |
+| `/fcp system list` | List all systems, origins (center floating-point coordinates), axes, and curve counts. |
+| `/fcp system origin <name> <position>` | Re-set the origin, likewise snapped to the block center. |
+| `/fcp system axis <name> <x-dir> <y-dir>` | Set the horizontal and vertical axis directions, one of `east / west / north / south / up / down`; the two axes must not be collinear. |
+
+### Curve Management
+
+Curves are explicit of the form `y = f(x)`; only the name and expression are stored. Domain, step size and block type are supplied temporarily by the draw command.
+
+| Command | Description |
+| --- | --- |
+| `/fcp curve add <system> <curve name> <expression>` | Add a curve; the expression is syntax-validated first. |
+| `/fcp curve remove <system> <curve name>` | Remove the specified curve. |
+| `/fcp curve list <system>` | List all curves in the system and their expressions. |
+
+### Drawing Curves
+
+| Command | Description |
+| --- | --- |
+| `/fcp draw <system> (<constraints>) <step> <block>` | Draw all curves in the system. |
+| `/fcp draw <system> <curve name> (<constraints>) <step> <block>` | Draw only the specified curve. |
+
+- **Domain**: wrapped in a pair of parentheses overall; grouping with parentheses, logical AND `&&`, and logical OR `||` are supported. Precedence follows C++ rules (`&&` binds tighter than `||`). Each `&&` group forms one interval, and multiple `||` groups form the union of intervals.
+- **Comparison operators**: `>=` `<=` `>` `<` `==` `!=`. `>=`/`>` form the lower bound, `<=`/`<` the upper bound, `!=` excludes given points, and `==` draws only matching points.
+- When the expression contains spaces, wrap the whole domain in English quotes in the command, e.g. `"(x>=-10 && x<=10)"`.
+- **Bad-point pre-check**: before placing blocks, each curve is scanned point by point. If any sample yields infinity (e.g. division by zero, `tan(90°)`) or NaN (e.g. `sqrt(-1)`, `asin(2)`, `ln(-1)`), the whole curve is skipped and the offending `x` location is reported in chat; other curves are drawn as usual.
+- Coordinate mapping: world position = origin center + round(x)·horizontal-axis vector + round(y)·vertical-axis vector, where `y = f(x)`.
+- Only air blocks are replaced by default; existing blocks are not destroyed. Points outside the world border are skipped automatically.
+
+### Expression Syntax
+
+- Operators: `+ - * / ^`, parentheses, unary minus.
+- Variable: `x`; constants: `pi`, `e`.
+- Functions: `sin cos tan asin acos atan sqrt abs exp ln log min max` (`ln` is natural logarithm, `log` is base-10 logarithm).
+- Names (system name, curve name) allow only lowercase letters, digits and underscores, length 1–32.
+
+### Server Test Commands (single-player OP environment)
+
+Execute in the player operation order:
+
+```mcfunction
+# 1. Origin at 0 64 0, snapped to block center (0.5, 64.5, 0.5)
+/fcp system create my 0 64 0
+
+# 2. Set horizontal axis east, vertical axis up
+/fcp system axis my east up
+
+# 3. Add parabola y = x^2 (symmetric about the vertical axis)
+/fcp curve add my parabola x^2
+
+# 4. Add sine curve y = sin(x)
+/fcp curve add my sine sin(x)
+
+# 5. List curves in the system
+/fcp curve list my
+
+# 6. Draw the parabola alone: domain [-10, 10], step 1, white wool
+#    Blocks on both sides should be symmetric about the vertical line (the vertical axis) through the origin
+/fcp draw my parabola "(x>=-10 && x<=10)" 1 white_wool
+
+# 7. Draw all curves in the system, step 1, stone
+/fcp draw my "(x>=-10 && x<=10)" 1 stone
+
+# 8. List all systems
+/fcp system list
+
+# 9. Remove the sine curve
+/fcp curve remove my sine
+
+# 10. Delete the whole system
+/fcp system delete my
+```
+
+#### Symmetry and Reciprocal Function Check
+
+```mcfunction
+# Reciprocal function y = 1/x
+/fcp curve add my reciprocal 1/x
+
+# Domain includes 0: x=0 is infinite, the whole curve is skipped and x=0 is reported
+/fcp draw my reciprocal "(x>=-5 && x<=5)" 1 stone
+
+# After excluding 0 with !=, it draws successfully; the two branches in quadrants I and III are symmetric about y=x
+/fcp draw my reciprocal "(x>=-5 && x<=5 && x!=0)" 1 stone
+
+# Multi-interval union: two segments [-5,5] and [10,15]
+/fcp draw my parabola "(x>=-5 && x<=5) || (x>=10 && x<=15)" 1 stone
+```
+
+## License
+
+MIT License, see [LICENSE](LICENSE).
+
+## Changelog
+
+### Origin Center Snapping and Boolean Domain
+
+- The origin model changed from integer block coordinates to center floating-point coordinates: when creating or re-setting the origin, each grid component gets +0.5 to align with the block center; the save JSON uses `double` accordingly.
+- Rewrote `math/Domain`: supports `&&` (AND), `||` (OR) and parenthesized grouping; `&&` binds tighter than `||`; each `&&` group forms an interval and `||` forms the union.
+- Drawing mapping uses the floating-point origin as the base; block placement uses `BlockPos.containing`.
+- Added acceptance commands for symmetry, reciprocal rejection / exclusion of 0 / symmetry about `y=x`.
+
+### Constraint Domain and Bad-point Pre-check
+
+- Added `math/Domain`: parses constraint domains of the form `(x>=a,x<=b,x!=c)`, supports `>= <= > < == !=`, forms intervals, excluded points and required points, and generates the sample sequence.
+- Refactored `CurveDrawer`: pre-scans curves before drawing; curves with NaN / infinity / evaluation errors are skipped entirely and their bad points are recorded, while good curves are placed; the result reports placed count and problems.
+- Refactored the `/fcp draw` command: the domain changed from separate "start, end" values to a parenthesized constraint expression.
+
+### 1.0.0 (First Batch)
+
+- Set up the Gradle + Loom project skeleton from the official Fabric 1.20.1 template.
+- Configured `gradle.properties`: Minecraft 1.20.1, Loader 0.20.1, Loom 1.19-SNAPSHOT, Fabric API 0.92.13+1.20.1.
+- Added the main entry class `FunctionCurvePlotterMod` (implementing `ModInitializer`) and mod metadata `fabric.mod.json`.
+- Added the Gradle Wrapper, `.gitignore`, `.gitattributes`, and the GitHub Actions build workflow.
+- Fixed `fabric.mod.json`: completed the `fabricloader` / `minecraft` / `java` dependency version constraints; the version number uses the `${version}` placeholder injected by Gradle.
+- Added the coordinate system models `CoordinateSystem` / `Curve`: origin, horizontal/vertical axis directions, and curve collection.
+- Added persistence `CoordinateSystemStore`: one JSON per system, loaded on server start and written back on stop; changes are persisted immediately.
+- Added the recursive-descent expression parser `ExpressionParser`: arithmetic, powers, parentheses, common trigonometric/algebraic functions and constants.
+- Added the `/fcp` command tree: system create/delete/list/origin/axis, curve add/remove/list, and drawing all or a single curve by domain, step and block.
+- Added the drawing logic `CurveDrawer`: coordinate mapping, world-border and air-block protection, skipping out-of-bounds/invalid points.
