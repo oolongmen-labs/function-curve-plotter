@@ -2,6 +2,23 @@
 
 在 Minecraft 中输入数学函数，用方块绘制 2D / 3D 函数曲线、图像。支持自定义定义域、缩放、方块类型、预览与撤销。
 
+## Documentation Index
+
+Everything lives in this README, ordered for reading front to back. When the file outgrows a comfortable read, split it into `docs/` and register each new file in the table below.
+
+| Doc | Location | Purpose | When to read |
+| --- | --- | --- | --- |
+| This file | `README.md` | Overview, build, mod info, commands, expression syntax, server test commands, changelog | First time in the repo |
+
+**Reading order**: `README` → Environment → Build → Commands → Test commands.
+
+**Maintenance rules**:
+
+- One topic per doc; do not add scratch notes such as `notes.md`. Docs change in the same commit as the code.
+- **The changelog always sits at the end of the document** (currently after `License`), newest entry first.
+- Keep only the **latest 20 entries** in the changelog; move older ones to `docs/CHANGELOG_ARCHIVE.md`, grouped by year. Fewer than 20 entries today, so no archive file yet.
+- When a doc is added or moved, register it in this table with its purpose and when to read it.
+
 ## 环境要求
 
 - Minecraft Java 版 1.20.1
@@ -294,6 +311,11 @@ Execute in the player operation order:
 MIT License, see [LICENSE](LICENSE).
 
 ## Changelog
+
+### Docs: documentation index and changelog policy (2026-12-10)
+
+- Added a documentation index plus maintenance rules (one topic per doc, changelog fixed at the end of the document).
+- Changelog now keeps the latest 20 entries; older ones are archived to `docs/CHANGELOG_ARCHIVE.md` by year (no archive file yet, fewer than 20 entries).
 
 ### Fix: Parenthesized `||` Union Domain Parsing
 
