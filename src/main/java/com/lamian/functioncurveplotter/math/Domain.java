@@ -14,7 +14,7 @@ import java.util.List;
  * 示例：
  * <ul>
  *   <li>{@code (x>=-5 && x<=5 && x!=0)}</li>
- *   <li>{@code (x>=0 && x<=5) || (x<=-5 && x>=-10)}</li>
+ *   <li>{@code ((x>=0 && x<=5) || (x<=-5 && x>=-10))}</li>
  * </ul>
  */
 public final class Domain {
@@ -36,19 +36,16 @@ public final class Domain {
         if (!s.startsWith("(") || !s.endsWith(")")) {
             throw new IllegalArgumentException("定义域必须用括号包裹，如 (x>=1 && x<=10)");
         }
-        String inner = s.substring(1, s.length() - 1).trim();
-        if (inner.isEmpty()) {
-            throw new IllegalArgumentException("定义域括号内没有约束条件");
-        }
-        Parser parser = new Parser(tokenize(inner));
-        parser.parseEntry();
+        Parser parser = new Parser(tokenize(s));
+        List<Clause> clauses = parser.parseEntry();
+        clauses.addAll(parser.extra);
         if (parser.pos != parser.tokens.size()) {
             throw new IllegalArgumentException("定义域存在无法解析的剩余内容");
         }
-        if (parser.clauses.isEmpty()) {
+        if (clauses.isEmpty()) {
             throw new IllegalArgumentException("定义域没有可用约束");
         }
-        return new Domain(parser.clauses);
+        return new Domain(clauses);
     }
 
     /** 判断给定 x 是否落在定义域内（属于任一区间并集）。 */
@@ -120,6 +117,34 @@ public final class Domain {
                 case "!=" -> excluded.add(value);
                 case "==" -> required.add(value);
                 default -> throw new IllegalArgumentException("不支持的比较符：" + op);
+            }
+        }
+
+        /** 把另一个 AND 区间的约束并入本区间（边界取更紧的一侧）。 */
+        private void absorb(Clause o) {
+            excluded.addAll(o.excluded);
+            required.addAll(o.required);
+            if (o.low != null) {
+                if (low == null) {
+                    low = o.low;
+                    lowInclusive = o.lowInclusive;
+                } else if (o.low > low + EPS) {
+                    low = o.low;
+                    lowInclusive = o.lowInclusive;
+                } else if (Math.abs(o.low - low) <= EPS) {
+                    lowInclusive = lowInclusive && o.lowInclusive;
+                }
+            }
+            if (o.high != null) {
+                if (high == null) {
+                    high = o.high;
+                    highInclusive = o.highInclusive;
+                } else if (o.high < high - EPS) {
+                    high = o.high;
+                    highInclusive = o.highInclusive;
+                } else if (Math.abs(o.high - high) <= EPS) {
+                    highInclusive = highInclusive && o.highInclusive;
+                }
             }
         }
 
@@ -269,7 +294,7 @@ public final class Domain {
 
     private static final class Parser {
         private final List<Token> tokens;
-        private final List<Clause> clauses = new ArrayList<>();
+        private final List<Clause> extra = new ArrayList<>();
         private int pos;
 
         private Parser(List<Token> tokens) {
@@ -284,12 +309,15 @@ public final class Domain {
             return tokens.get(pos++);
         }
 
-        private void parseEntry() {
-            clauses.add(parseAnd());
+        /** 解析 OR 层：返回本层包含的全部 AND 区间。 */
+        private List<Clause> parseEntry() {
+            List<Clause> out = new ArrayList<>();
+            out.add(parseAnd());
             while (peek() != null && peek().type() == TokType.OR) {
                 next();
-                clauses.add(parseAnd());
+                out.add(parseAnd());
             }
+            return out;
         }
 
         private Clause parseAnd() {
@@ -310,11 +338,17 @@ public final class Domain {
             }
             if (t.type() == TokType.LPAREN) {
                 next();
-                parseEntry();
+                List<Clause> inner = parseEntry();
                 if (peek() == null || peek().type() != TokType.RPAREN) {
                     throw new IllegalArgumentException("缺少右括号");
                 }
                 next();
+                if (!inner.isEmpty()) {
+                    clause.absorb(inner.get(0));
+                    for (int k = 1; k < inner.size(); k++) {
+                        extra.add(inner.get(k));
+                    }
+                }
             } else {
                 parseComparison(clause);
             }

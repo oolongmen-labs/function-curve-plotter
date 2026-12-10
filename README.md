@@ -128,6 +128,11 @@ MIT License，详见 [LICENSE](LICENSE)。
 
 ## 更新记录
 
+### 修复：括号分组的 `||` 并集定义域解析
+
+- 重写 `math/Domain` 递归下降解析器：区间由 OR 层返回，括号子区间合并收集；不再在入口粗暴剥除最外层括号。
+- 修复 `(区间A) || (区间B)` 写法被误判为「无法解析的剩余内容」的问题；嵌套括号、开闭区间、双括号交集与排除点均通过冒烟测试。
+
 ### 原点中心校准与布尔定义域
 
 - 原点模型由整数方块坐标改为中心浮点坐标：创建 / 重设原点时把格点各分量 +0.5，对齐方块中心；存档 JSON 同步为 `double`。
@@ -285,6 +290,11 @@ Execute in the player operation order:
 MIT License, see [LICENSE](LICENSE).
 
 ## Changelog
+
+### Fix: Parenthesized `||` Union Domain Parsing
+
+- Rewrote the `math/Domain` recursive-descent parser: intervals are returned by the OR layer, parenthesized sub-intervals are merged and collected; the outermost parentheses are no longer stripped bluntly at entry.
+- Fixed `(interval A) || (interval B)` being wrongly rejected as "unparsed trailing content"; nested parentheses, open/closed intervals, two-parenthesis intersections and excluded points all pass smoke tests.
 
 ### Origin Center Snapping and Boolean Domain
 
