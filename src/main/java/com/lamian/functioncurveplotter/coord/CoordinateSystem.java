@@ -1,6 +1,5 @@
 package com.lamian.functioncurveplotter.coord;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
 import java.util.ArrayList;
@@ -11,19 +10,25 @@ import java.util.Locale;
 /**
  * 一个函数坐标系。
  *
- * <p>坐标系由原点（世界绝对坐标）、横轴方向、纵轴方向与若干曲线组成。
- * 函数中的 x 沿横轴方向映射，y = f(x) 沿纵轴方向映射。
+ * <p>坐标系由原点（世界中心浮点坐标）、横轴方向、纵轴方向与若干曲线组成。
+ * 函数中的 x 沿横轴方向映射，y = f(x) 沿纵轴方向映射。原点以方块中心为基准存储，
+ * 即方块格点坐标各分量加 0.5。
  */
 public class CoordinateSystem {
     private final String name;
-    private BlockPos origin;
+    private double originX;
+    private double originY;
+    private double originZ;
     private Direction axisX;
     private Direction axisY;
     private final List<Curve> curves = new ArrayList<>();
 
-    public CoordinateSystem(String name, BlockPos origin, Direction axisX, Direction axisY) {
+    public CoordinateSystem(String name, double originX, double originY, double originZ,
+                            Direction axisX, Direction axisY) {
         this.name = name;
-        this.origin = origin;
+        this.originX = originX;
+        this.originY = originY;
+        this.originZ = originZ;
         this.axisX = axisX;
         this.axisY = axisY;
     }
@@ -32,12 +37,22 @@ public class CoordinateSystem {
         return name;
     }
 
-    public BlockPos getOrigin() {
-        return origin;
+    public double getOriginX() {
+        return originX;
     }
 
-    public void setOrigin(BlockPos origin) {
-        this.origin = origin;
+    public double getOriginY() {
+        return originY;
+    }
+
+    public double getOriginZ() {
+        return originZ;
+    }
+
+    public void setOrigin(double originX, double originY, double originZ) {
+        this.originX = originX;
+        this.originY = originY;
+        this.originZ = originZ;
     }
 
     public Direction getAxisX() {
