@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
 import com.lamian.functioncurveplotter.coord.CoordinateSystem;
 import com.lamian.functioncurveplotter.coord.Curve;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -127,7 +126,7 @@ public class CoordinateSystemStore {
     private static SystemDto toDto(CoordinateSystem system) {
         SystemDto dto = new SystemDto();
         dto.name = system.getName();
-        dto.origin = new OriginDto(system.getOrigin().getX(), system.getOrigin().getY(), system.getOrigin().getZ());
+        dto.origin = new OriginDto(system.getOriginX(), system.getOriginY(), system.getOriginZ());
         dto.axisX = system.getAxisX().getName();
         dto.axisY = system.getAxisY().getName();
         dto.curves = new ArrayList<>();
@@ -147,16 +146,7 @@ public class CoordinateSystemStore {
             axisY = Direction.UP;
         }
         OriginDto o = dto.origin != null ? dto.origin : new OriginDto(0, 0, 0);
-        BlockPos origin = new BlockPos(o.x, o.y, o.z);
-        CoordinateSystem system = new CoordinateSystem(dto.name, origin, axisX, axisY);
-        if (dto.curves != null) {
-            for (CurveDto c : dto.curves) {
-                if (c != null && c.name != null && c.expression != null) {
-                    system.addCurve(new Curve(c.name, c.expression));
-                }
-            }
-        }
-        return system;
+        return new CoordinateSystem(dto.name, o.x, o.y, o.z, axisX, axisY);
     }
 
     private static final class SystemDto {
@@ -168,14 +158,14 @@ public class CoordinateSystemStore {
     }
 
     private static final class OriginDto {
-        int x;
-        int y;
-        int z;
+        double x;
+        double y;
+        double z;
 
         OriginDto() {
         }
 
-        OriginDto(int x, int y, int z) {
+        OriginDto(double x, double y, double z) {
             this.x = x;
             this.y = y;
             this.z = z;
