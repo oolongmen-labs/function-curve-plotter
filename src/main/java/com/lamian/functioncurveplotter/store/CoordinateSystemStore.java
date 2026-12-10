@@ -146,7 +146,15 @@ public class CoordinateSystemStore {
             axisY = Direction.UP;
         }
         OriginDto o = dto.origin != null ? dto.origin : new OriginDto(0, 0, 0);
-        return new CoordinateSystem(dto.name, o.x, o.y, o.z, axisX, axisY);
+        CoordinateSystem system = new CoordinateSystem(dto.name, o.x, o.y, o.z, axisX, axisY);
+        if (dto.curves != null) {
+            for (CurveDto c : dto.curves) {
+                if (c != null && c.name != null && c.expression != null) {
+                    system.addCurve(new Curve(c.name, c.expression));
+                }
+            }
+        }
+        return system;
     }
 
     private static final class SystemDto {
