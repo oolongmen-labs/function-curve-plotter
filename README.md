@@ -9,6 +9,7 @@ Everything lives in this README, ordered for reading front to back. When the fil
 | Doc | Location | Purpose | When to read |
 | --- | --- | --- | --- |
 | This file | `README.md` | Overview, build, mod info, commands, expression syntax, server test commands, changelog | First time in the repo |
+| Link status & checklist | `docs/STATUS.md` | Per-link progress (artifact → service → consumer), status evidence, P0/P1/P2 real-machine checklist, empty test-record table | After a feature change, to check which links are done and what still must be verified on a real client |
 
 **Reading order**: `README` → Environment → Build → Commands → Test commands.
 
@@ -144,6 +145,10 @@ Everything lives in this README, ordered for reading front to back. When the fil
 MIT License，详见 [LICENSE](LICENSE)。
 
 ## 更新记录
+
+### 新增：链路状态与实机测试清单（docs/STATUS.md）
+
+- 按「产物 → 服务端 → 消费端」拆分坐标系、曲线、定义域、绘制、持久化、客户端呈现等链路，标注 ✅/🟡/🟠/⛔ 状态与证据；附 P0/P1/P2 客户端实机清单与空实测记录表。
 
 ### 修复：括号分组的 `||` 并集定义域解析
 
@@ -311,6 +316,10 @@ Execute in the player operation order:
 MIT License, see [LICENSE](LICENSE).
 
 ## Changelog
+
+### Added: link status and real-machine checklist (docs/STATUS.md)
+
+- Split the coordinate system, curve, domain, drawing, persistence and client-presentation links into artifact → service → consumer stages, marked with ✅/🟡/🟠/⛔ status and evidence; includes a P0/P1/P2 client checklist and an empty test-record table.
 
 ### Docs: documentation index and changelog policy (2026-12-10)
 
