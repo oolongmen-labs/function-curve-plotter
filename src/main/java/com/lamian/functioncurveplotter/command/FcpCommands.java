@@ -107,9 +107,14 @@ public final class FcpCommands {
             return 0;
         }
         BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
-        CoordinateSystem system = new CoordinateSystem(name, pos, Direction.EAST, Direction.UP);
+        // 方块格点校准到方块中心：各分量 +0.5。
+        double ox = pos.getX() + 0.5;
+        double oy = pos.getY() + 0.5;
+        double oz = pos.getZ() + 0.5;
+        CoordinateSystem system = new CoordinateSystem(name, ox, oy, oz, Direction.EAST, Direction.UP);
         store.add(system);
-        source.sendSuccess(() -> Component.literal("已创建坐标系 " + name + "，原点位于 " + pos.toShortString()), false);
+        source.sendSuccess(() -> Component.literal("已创建坐标系 " + name + "，原点位于方块中心 "
+                + fmt(ox) + " " + fmt(oy) + " " + fmt(oz)), false);
         return 1;
     }
 
@@ -139,7 +144,8 @@ public final class FcpCommands {
         StringBuilder sb = new StringBuilder("函数坐标系（").append(all.size()).append("）：");
         for (CoordinateSystem system : all) {
             sb.append("\n- ").append(system.getName())
-                    .append(" 原点 ").append(system.getOrigin().toShortString())
+                    .append(" 原点 ").append(fmt(system.getOriginX())).append(' ')
+                    .append(fmt(system.getOriginY())).append(' ').append(fmt(system.getOriginZ()))
                     .append(" 轴 ").append(system.getAxisX().getName())
                     .append(" / ").append(system.getAxisY().getName())
                     .append(" 曲线 ").append(system.getCurves().size());
@@ -161,9 +167,13 @@ public final class FcpCommands {
             return 0;
         }
         BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
-        system.setOrigin(pos);
+        double ox = pos.getX() + 0.5;
+        double oy = pos.getY() + 0.5;
+        double oz = pos.getZ() + 0.5;
+        system.setOrigin(ox, oy, oz);
         CoordinateSystemStore.INSTANCE.persist(system);
-        source.sendSuccess(() -> Component.literal("坐标系 " + name + " 原点已设为 " + pos.toShortString()), false);
+        source.sendSuccess(() -> Component.literal("坐标系 " + name + " 原点已设为方块中心 "
+                + fmt(ox) + " " + fmt(oy) + " " + fmt(oz)), false);
         return 1;
     }
 
@@ -266,7 +276,7 @@ public final class FcpCommands {
             source.sendSuccess(() -> Component.literal("坐标系 " + systemName + " 中没有曲线"), false);
             return 1;
         }
-        StringBuilder sb = new StringBuilder("坐标系 " + systemName).append(" 的曲线：");
+        StringBuilder sb = new StringBuilder("坐标系 ").append(systemName).append(" 的曲线：");
         for (Curve c : curves) {
             sb.append("\n- ").append(c.getName()).append("：").append(c.getExpression());
         }
@@ -331,5 +341,9 @@ public final class FcpCommands {
             source.sendFailure(Component.literal(problem));
         }
         return 1;
+    }
+
+    private static String fmt(double v) {
+        return String.format(java.util.Locale.ROOT, "%.1f", v);
     }
 }
