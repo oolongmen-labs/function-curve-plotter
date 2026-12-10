@@ -2,23 +2,25 @@
 
 在 Minecraft 中输入数学函数，用方块绘制 2D / 3D 函数曲线、图像。支持自定义定义域、缩放、方块类型、预览与撤销。
 
-## Documentation Index
+> 本文件为双语：上半为中文，English version below；更新记录只保留中文，放在文件最末尾。
 
-Everything lives in this README, ordered for reading front to back. When the file outgrows a comfortable read, split it into `docs/` and register each new file in the table below.
+## 文档索引
 
-| Doc | Location | Purpose | When to read |
+本仓库文档都在根目录，按「先看哪份」排序。新增文档时同步加一行，写清**什么时候该看它**。
+
+| 文档 | 位置 | 用途 | 什么时候看 |
 | --- | --- | --- | --- |
-| This file | `README.md` | Overview, build, mod info, commands, expression syntax, server test commands, changelog | First time in the repo |
-| Link status & checklist | `docs/STATUS.md` | Per-link progress (artifact → service → consumer), status evidence, P0/P1/P2 real-machine checklist, empty test-record table | After a feature change, to check which links are done and what still must be verified on a real client |
+| 本文件 | `README.md` | 项目总览：环境、构建、模块信息、命令、表达式语法、测试命令 | 第一次进仓库 |
+| 链路状态与实机清单 | `docs/STATUS.md` | 按「产物 → 服务端 → 消费端」逐环标注状态（✅ / 🟡 / 🟠 / ⛔）与证据，附 P0/P1/P2 客户端实机清单与实测记录表 | 改完功能核对进度；发版前挑要测的项 |
 
-**Reading order**: `README` → Environment → Build → Commands → Test commands.
+**推荐阅读顺序**：`README` → 环境要求 → 构建 → 命令使用 → 服务端测试命令。
 
-**Maintenance rules**:
+**维护约定**：
 
-- One topic per doc; do not add scratch notes such as `notes.md`. Docs change in the same commit as the code.
-- **The changelog always sits at the end of the document** (currently after `License`), newest entry first.
-- Keep only the **latest 20 entries** in the changelog; move older ones to `docs/CHANGELOG_ARCHIVE.md`, grouped by year. Fewer than 20 entries today, so no archive file yet.
-- When a doc is added or moved, register it in this table with its purpose and when to read it.
+- 一个主题一个文档，不新开“临时说明.md”；文档与代码同一次提交。
+- **更新记录固定在文档末尾**，不插在正文中间；新条目加在最上面。
+- 更新记录只保留**最近 20 条**，多出的整段移到 `docs/CHANGELOG_ARCHIVE.md`（按年份分段）；目前条目不足 20 条，尚未建归档文件。
+- 新增文档必须同时补本表，写明用途和“什么时候看”。
 
 ## 环境要求
 
@@ -144,52 +146,31 @@ Everything lives in this README, ordered for reading front to back. When the fil
 
 MIT License，详见 [LICENSE](LICENSE)。
 
-## 更新记录
-
-### 新增：链路状态与实机测试清单（docs/STATUS.md）
-
-- 按「产物 → 服务端 → 消费端」拆分坐标系、曲线、定义域、绘制、持久化、客户端呈现等链路，标注 ✅/🟡/🟠/⛔ 状态与证据；附 P0/P1/P2 客户端实机清单与空实测记录表。
-
-### 修复：括号分组的 `||` 并集定义域解析
-
-- 重写 `math/Domain` 递归下降解析器：区间由 OR 层返回，括号子区间合并收集；不再在入口粗暴剥除最外层括号。
-- 修复 `(区间A) || (区间B)` 写法被误判为「无法解析的剩余内容」的问题；嵌套括号、开闭区间、双括号交集与排除点均通过冒烟测试。
-
-### 修复：存档重载未还原曲线
-
-- 修复 `CoordinateSystemStore` 从 JSON 反序列化时只还原原点与轴、未把曲线列表加回坐标系的问题；重启服务端后曲线不再丢失。
-
-### 原点中心校准与布尔定义域
-
-- 原点模型由整数方块坐标改为中心浮点坐标：创建 / 重设原点时把格点各分量 +0.5，对齐方块中心；存档 JSON 同步为 `double`。
-- 重写 `math/Domain`：支持 `&&`（和）、`||`（或）与括号分组，`&&` 高于 `||`；每个 `&&` 块合成区间，`||` 取区间并集。
-- 绘制换算改用浮点原点基准，方块定位使用 `BlockPos.containing`。
-- 补充对称性、反比例函数拒画 / 排除 0 / 关于 `y=x` 对称的验收命令。
-
-### 约束式定义域与坏点预校验
-
-- 新增 `math/Domain`：解析 `(x>=a,x<=b,x!=c)` 形式的约束式定义域，支持 `>= <= > < == !=`，合成区间、排除点与等值点并生成采样序列。
-- 改造 `CurveDrawer`：绘制前按曲线预扫描，`NaN` / 无穷大 / 求值异常的曲线整条跳过并记录坏点，好曲线照常落块；结果包含放置数量与问题报告。
-- 改造 `/fcp draw` 命令：定义域由独立的「起点、终点」改为括号包裹的约束式。
-
-### 1.0.0（第一批功能）
-
-- 基于 Fabric 官方 1.20.1 模板搭建 Gradle + Loom 工程骨架。
-- 配置 `gradle.properties`：Minecraft 1.20.1、Loader 0.20.1、Loom 1.19-SNAPSHOT、Fabric API 0.92.13+1.20.1。
-- 新增主入口类 `FunctionCurvePlotterMod`（实现 `ModInitializer`）与 mod 元数据 `fabric.mod.json`。
-- 加入 Gradle Wrapper、`.gitignore`、`.gitattributes` 与 GitHub Actions 构建工作流。
-- 修正 `fabric.mod.json`：补全 `fabricloader` / `minecraft` / `java` 依赖版本约束，版本号改用 `${version}` 占位由 Gradle 注入。
-- 新增坐标系模型 `CoordinateSystem` / `Curve`：原点、横轴/纵轴方向、曲线集合。
-- 新增持久化 `CoordinateSystemStore`：每个坐标系一个 JSON，服务器启动加载、停止写回；变更即时落盘。
-- 新增递归下降表达式解析器 `ExpressionParser`：支持四则、幂、括号、常用三角/代数函数与常量。
-- 新增 `/fcp` 命令树：坐标系创建/删除/列表/原点/轴设置，曲线添加/删除/列表，以及按定义域、步长、方块绘制全部或单条曲线。
-- 新增绘制逻辑 `CurveDrawer`：坐标换算、世界边界与空气方块保护，越界/非法点跳过。
-
 ---
 
 # English Version
 
+> Chinese version above, English version here. The changelog is kept in Chinese only, at the end of this file.
+
 Enter mathematical functions in Minecraft and draw 2D / 3D function curves and plots with blocks. Supports custom domains, scaling, block type, preview and undo.
+
+## Documentation Index
+
+Everything lives in this README, ordered for reading front to back. When the file outgrows a comfortable read, split it into `docs/` and register each new file in the table below.
+
+| Doc | Location | Purpose | When to read |
+| --- | --- | --- | --- |
+| This file | `README.md` | Overview, requirements, build, mod info, commands, expression syntax, server test commands | First time in the repo |
+| Link status & checklist | `docs/STATUS.md` | Per-link progress (artifact → server → consumer) with status evidence, plus a P0/P1/P2 client checklist and an empty results table | After a feature change, and before a release, to pick what must be verified |
+
+**Reading order**: `README` → Requirements → Build → Commands → Server test commands.
+
+**Maintenance rules**:
+
+- One topic per doc; no scratch notes such as `notes.md`. Docs change in the same commit as the code.
+- **The changelog always sits at the end of the document**, newest entry first.
+- Keep only the **latest 20 entries**; older ones move to `docs/CHANGELOG_ARCHIVE.md`, grouped by year. Fewer than 20 entries today, so no archive file yet.
+- When a doc is added or moved, register it in this table with its purpose and when to read it.
 
 ## Requirements
 
@@ -317,46 +298,50 @@ MIT License, see [LICENSE](LICENSE).
 
 ## Changelog
 
-### Added: link status and real-machine checklist (docs/STATUS.md)
+The changelog is kept in Chinese only, in the last section of this file.
 
-- Split the coordinate system, curve, domain, drawing, persistence and client-presentation links into artifact → service → consumer stages, marked with ✅/🟡/🟠/⛔ status and evidence; includes a P0/P1/P2 client checklist and an empty test-record table.
+---
 
-### Docs: documentation index and changelog policy (2026-12-10)
+## 更新记录（仅中文）
 
-- Added a documentation index plus maintenance rules (one topic per doc, changelog fixed at the end of the document).
-- Changelog now keeps the latest 20 entries; older ones are archived to `docs/CHANGELOG_ARCHIVE.md` by year (no archive file yet, fewer than 20 entries).
+- 2026-12-11：README 双语结构整理：中文全文在前、英文全文在后，英文部分补齐文档索引；更新记录只保留中文并移到文件最末尾。
 
-### Fix: Parenthesized `||` Union Domain Parsing
 
-- Rewrote the `math/Domain` recursive-descent parser: intervals are returned by the OR layer, parenthesized sub-intervals are merged and collected; the outermost parentheses are no longer stripped bluntly at entry.
-- Fixed `(interval A) || (interval B)` being wrongly rejected as "unparsed trailing content"; nested parentheses, open/closed intervals, two-parenthesis intersections and excluded points all pass smoke tests.
+### 新增：链路状态与实机测试清单（docs/STATUS.md）
 
-### Fix: Curves Not Restored on Save Reload
+- 按「产物 → 服务端 → 消费端」拆分坐标系、曲线、定义域、绘制、持久化、客户端呈现等链路，标注 ✅/🟡/🟠/⛔ 状态与证据；附 P0/P1/P2 客户端实机清单与空实测记录表。
 
-- Fixed `CoordinateSystemStore` restoring only the origin and axes from JSON while dropping the curve list; curves are no longer lost after a server restart.
+### 修复：括号分组的 `||` 并集定义域解析
 
-### Origin Center Snapping and Boolean Domain
+- 重写 `math/Domain` 递归下降解析器：区间由 OR 层返回，括号子区间合并收集；不再在入口粗暴剥除最外层括号。
+- 修复 `(区间A) || (区间B)` 写法被误判为「无法解析的剩余内容」的问题；嵌套括号、开闭区间、双括号交集与排除点均通过冒烟测试。
 
-- The origin model changed from integer block coordinates to center floating-point coordinates: when creating or re-setting the origin, each grid component gets +0.5 to align with the block center; the save JSON uses `double` accordingly.
-- Rewrote `math/Domain`: supports `&&` (AND), `||` (OR) and parenthesized grouping; `&&` binds tighter than `||`; each `&&` group forms an interval and `||` forms the union.
-- Drawing mapping uses the floating-point origin as the base; block placement uses `BlockPos.containing`.
-- Added acceptance commands for symmetry, reciprocal rejection / exclusion of 0 / symmetry about `y=x`.
+### 修复：存档重载未还原曲线
 
-### Constraint Domain and Bad-point Pre-check
+- 修复 `CoordinateSystemStore` 从 JSON 反序列化时只还原原点与轴、未把曲线列表加回坐标系的问题；重启服务端后曲线不再丢失。
 
-- Added `math/Domain`: parses constraint domains of the form `(x>=a,x<=b,x!=c)`, supports `>= <= > < == !=`, forms intervals, excluded points and required points, and generates the sample sequence.
-- Refactored `CurveDrawer`: pre-scans curves before drawing; curves with NaN / infinity / evaluation errors are skipped entirely and their bad points are recorded, while good curves are placed; the result reports placed count and problems.
-- Refactored the `/fcp draw` command: the domain changed from separate "start, end" values to a parenthesized constraint expression.
+### 原点中心校准与布尔定义域
 
-### 1.0.0 (First Batch)
+- 原点模型由整数方块坐标改为中心浮点坐标：创建 / 重设原点时把格点各分量 +0.5，对齐方块中心；存档 JSON 同步为 `double`。
+- 重写 `math/Domain`：支持 `&&`（和）、`||`（或）与括号分组，`&&` 高于 `||`；每个 `&&` 块合成区间，`||` 取区间并集。
+- 绘制换算改用浮点原点基准，方块定位使用 `BlockPos.containing`。
+- 补充对称性、反比例函数拒画 / 排除 0 / 关于 `y=x` 对称的验收命令。
 
-- Set up the Gradle + Loom project skeleton from the official Fabric 1.20.1 template.
-- Configured `gradle.properties`: Minecraft 1.20.1, Loader 0.20.1, Loom 1.19-SNAPSHOT, Fabric API 0.92.13+1.20.1.
-- Added the main entry class `FunctionCurvePlotterMod` (implementing `ModInitializer`) and mod metadata `fabric.mod.json`.
-- Added the Gradle Wrapper, `.gitignore`, `.gitattributes`, and the GitHub Actions build workflow.
-- Fixed `fabric.mod.json`: completed the `fabricloader` / `minecraft` / `java` dependency version constraints; the version number uses the `${version}` placeholder injected by Gradle.
-- Added the coordinate system models `CoordinateSystem` / `Curve`: origin, horizontal/vertical axis directions, and curve collection.
-- Added persistence `CoordinateSystemStore`: one JSON per system, loaded on server start and written back on stop; changes are persisted immediately.
-- Added the recursive-descent expression parser `ExpressionParser`: arithmetic, powers, parentheses, common trigonometric/algebraic functions and constants.
-- Added the `/fcp` command tree: system create/delete/list/origin/axis, curve add/remove/list, and drawing all or a single curve by domain, step and block.
-- Added the drawing logic `CurveDrawer`: coordinate mapping, world-border and air-block protection, skipping out-of-bounds/invalid points.
+### 约束式定义域与坏点预校验
+
+- 新增 `math/Domain`：解析 `(x>=a,x<=b,x!=c)` 形式的约束式定义域，支持 `>= <= > < == !=`，合成区间、排除点与等值点并生成采样序列。
+- 改造 `CurveDrawer`：绘制前按曲线预扫描，`NaN` / 无穷大 / 求值异常的曲线整条跳过并记录坏点，好曲线照常落块；结果包含放置数量与问题报告。
+- 改造 `/fcp draw` 命令：定义域由独立的「起点、终点」改为括号包裹的约束式。
+
+### 1.0.0（第一批功能）
+
+- 基于 Fabric 官方 1.20.1 模板搭建 Gradle + Loom 工程骨架。
+- 配置 `gradle.properties`：Minecraft 1.20.1、Loader 0.20.1、Loom 1.19-SNAPSHOT、Fabric API 0.92.13+1.20.1。
+- 新增主入口类 `FunctionCurvePlotterMod`（实现 `ModInitializer`）与 mod 元数据 `fabric.mod.json`。
+- 加入 Gradle Wrapper、`.gitignore`、`.gitattributes` 与 GitHub Actions 构建工作流。
+- 修正 `fabric.mod.json`：补全 `fabricloader` / `minecraft` / `java` 依赖版本约束，版本号改用 `${version}` 占位由 Gradle 注入。
+- 新增坐标系模型 `CoordinateSystem` / `Curve`：原点、横轴/纵轴方向、曲线集合。
+- 新增持久化 `CoordinateSystemStore`：每个坐标系一个 JSON，服务器启动加载、停止写回；变更即时落盘。
+- 新增递归下降表达式解析器 `ExpressionParser`：支持四则、幂、括号、常用三角/代数函数与常量。
+- 新增 `/fcp` 命令树：坐标系创建/删除/列表/原点/轴设置，曲线添加/删除/列表，以及按定义域、步长、方块绘制全部或单条曲线。
+- 新增绘制逻辑 `CurveDrawer`：坐标换算、世界边界与空气方块保护，越界/非法点跳过。
