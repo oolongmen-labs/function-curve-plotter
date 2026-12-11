@@ -24,9 +24,9 @@
 
 ## 环境要求
 
-- Minecraft Java 版 1.20.1
-- Fabric Loader >= 0.20.1
-- Fabric API >= 0.90.0
+- Minecraft Java 版 1.20.1（单基线，未做多版本矩阵）
+- 加载器：Fabric Loader 0.14.21+（需 Fabric API 0.83.1+1.20.1）或 Forge 47.x（1.20.1-47.4.29+）
+- 依赖 Architectury API 9.2.14+，同一套 common 业务代码同时构建 Fabric / Forge 双端产物
 - Java 17
 
 ## 构建
@@ -35,7 +35,7 @@
 ./gradlew build
 ```
 
-构建产物位于 `build/libs/`。IDE 导入与开发环境配置说明见 [Fabric 官方文档](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up)。
+构建产物分别位于 `fabric/build/libs/`（Fabric 端）与 `forge/build/libs/`（Forge 端）；common 业务代码只维护一份。IDE 导入与开发环境配置说明见 [Architectury 模板](https://github.com/architectury/architectury-templates)。
 
 ## 模块信息
 
@@ -174,9 +174,9 @@ Everything lives in this README, ordered for reading front to back. When the fil
 
 ## Requirements
 
-- Minecraft Java Edition 1.20.1
-- Fabric Loader >= 0.20.1
-- Fabric API >= 0.90.0
+- Minecraft Java Edition 1.20.1 (single baseline; no multi-version matrix)
+- Loader: Fabric Loader 0.14.21+ (needs Fabric API 0.83.1+1.20.1) or Forge 47.x (1.20.1-47.4.29+)
+- Architectury API 9.2.14+; the single common codebase builds both Fabric and Forge artifacts
 - Java 17
 
 ## Build
@@ -185,7 +185,7 @@ Everything lives in this README, ordered for reading front to back. When the fil
 ./gradlew build
 ```
 
-Build artifacts are located in `build/libs/`. For IDE import and development environment setup, see the [Fabric documentation](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up).
+Fabric artifacts go to `fabric/build/libs/` and Forge artifacts to `forge/build/libs/`; the common business code is maintained only once. For IDE import and dev environment setup, see the [Architectury templates](https://github.com/architectury/architectury-templates).
 
 ## Mod Information
 
@@ -303,6 +303,13 @@ The changelog is kept in Chinese only, in the last section of this file.
 ---
 
 ## 更新记录（仅中文）
+
+### 重构：基于 Architectury API 拆分 common / fabric / forge 双平台工程
+
+- 工程重构为三模块：`common` 持有全部业务代码（坐标系、曲线、定义域、表达式、绘制、持久化），`fabric` / `forge` 仅放薄入口壳；同一套逻辑同时出 Fabric 与 Forge 产物。
+- 入口与生命周期事件由 Fabric 专有 API 改为 Architectury 事件总线（`CommandRegistrationEvent`、`LifecycleEvent`），common 主类改为 `static init()`。
+- 基线锁定 MC 1.20.1；Fabric API 降至 0.83.1+1.20.1、Fabric Loader 0.14.21 以兼容老 Loom 与 mixin；Forge 47.4.29、Architectury 9.2.14。
+- 回归：Fabric 服务端命令链路（抛物线 11 块、反比例含 0 拒画报 x=0、排除 0 后 9 块）、存档 JSON 落盘与重启重载还原均通过；Forge 端产物已编译，运行时待实机验证。
 
 - 2026-12-11：README 双语结构整理：中文全文在前、英文全文在后，英文部分补齐文档索引；更新记录只保留中文并移到文件最末尾。
 
