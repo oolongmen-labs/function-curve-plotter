@@ -304,6 +304,12 @@ The changelog is kept in Chinese only, in the last section of this file.
 
 ## 更新记录（仅中文）
 
+### 修复：CI 工作流适配双平台工程（JDK 17 + 多模块产物路径）
+
+- GitHub Actions 构建 JDK 由 25 改为 17，匹配 MC 1.20.1 / Forge 47 / Architectury 9.2 的编译要求。
+- 构建产物收集路径由旧单模块 `build/libs/` 改为 `fabric/build/libs/`、`forge/build/libs/`；新增 Gradle 缓存。
+- 本地 JDK17 复跑 `./gradlew build` BUILD SUCCESSFUL，Fabric / Forge 双端 jar 均正常产出。
+
 ### 重构：基于 Architectury API 拆分 common / fabric / forge 双平台工程
 
 - 工程重构为三模块：`common` 持有全部业务代码（坐标系、曲线、定义域、表达式、绘制、持久化），`fabric` / `forge` 仅放薄入口壳；同一套逻辑同时出 Fabric 与 Forge 产物。
