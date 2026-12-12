@@ -27,6 +27,7 @@
 - Minecraft Java 版 1.20.1（单基线，未做多版本矩阵）
 - 加载器：Fabric Loader 0.14.21+（需 Fabric API 0.83.1+1.20.1）或 Forge 47.x（1.20.1-47.4.29+）
 - 依赖 Architectury API 9.2.14+，同一套 common 业务代码同时构建 Fabric / Forge 双端产物
+- 加载环境：`environment` 为 `*`，客户端与服务端均可安装；现有命令链路在服务端执行，当前无客户端专属界面与网络包
 - Java 17
 
 ## 构建
@@ -89,9 +90,10 @@
 | `/fcp undo` | 撤销最近一次绘制，逐格恢复为绘制前的方块状态；没有可撤销操作时给出提示。 |
 | `/fcp redo` | 重做最近被撤销的绘制；没有可重做操作时给出提示。 |
 
+- 历史记录按**执行身份隔离**：每个真人玩家各持一对撤销 / 重做栈，互不影响；控制台、命令方块等非玩家来源共用一个固定记录。
 - 历史记录为**服务端会话级内存**，不写入存档；服务端重启后历史清空，已落方块与存档坐标系不受影响。
-- 一次绘制作为一条历史记录；新绘制压栈后会清空重做栈，重做只能回溯到上一次绘制之后被撤销的内容。
-- 历史栈最多保留 64 条，超出丢弃最旧的记录。
+- 一次绘制作为一条历史记录；新绘制压栈后会清空本人重做栈，重做只能回溯到本人上一次绘制之后被撤销的内容。
+- 每个身份的历史栈最多保留 64 条，超出丢弃最旧的记录。
 
 ### 表达式语法
 
@@ -192,6 +194,7 @@ Everything lives in this README, ordered for reading front to back. When the fil
 - Minecraft Java Edition 1.20.1 (single baseline; no multi-version matrix)
 - Loader: Fabric Loader 0.14.21+ (needs Fabric API 0.83.1+1.20.1) or Forge 47.x (1.20.1-47.4.29+)
 - Architectury API 9.2.14+; the single common codebase builds both Fabric and Forge artifacts
+- Load side: `environment` is `*`, so it installs on both client and dedicated server; the current command chain runs server-side, and there is no client-specific UI or network packet yet
 - Java 17
 
 ## Build
@@ -254,9 +257,10 @@ Curves are explicit of the form `y = f(x)`; only the name and expression are sto
 | `/fcp undo` | Undo the most recent draw, restoring each block to its previous state; prompts if there is nothing to undo. |
 | `/fcp redo` | Redo the most recently undone draw; prompts if there is nothing to redo. |
 
+- History is isolated **per actor**: each real player owns an undo/redo stack pair that does not affect others; non-player sources such as the console and command blocks share a single fixed record.
 - History is kept in **server-session memory only** and is not persisted to the save; it clears after a server restart, while placed blocks and saved systems stay intact.
-- One draw is one history entry; a new draw clears the redo stack, so redo can only restore what was undone after the previous draw.
-- The history stack keeps at most 64 entries; older entries are dropped when the limit is exceeded.
+- One draw is one history entry; a new draw clears that actor's redo stack, so redo can only restore what that actor undid after the previous draw.
+- Each actor's history stack keeps at most 64 entries; older entries are dropped when the limit is exceeded.
 
 ### Expression Syntax
 
@@ -333,6 +337,13 @@ The changelog is kept in Chinese only, in the last section of this file.
 ---
 
 ## 更新记录（仅中文）
+
+### 调整：撤销 / 重做历史按执行身份隔离
+
+- 历史栈由全局单例改为按身份键分栈：真人玩家以 UUID 各持一对撤销 / 重做栈，互不影响；控制台、命令方块等非玩家来源共用 `console` 固定键。
+- 每个身份独立保留 64 条上限；历史仍为会话级内存，不写入存档，重启清空。
+- 文档标注 `environment` 为 `*`：客户端与服务端均可安装；现有命令链路在服务端执行，当前无客户端专属界面与网络包。
+- 双端 `./gradlew build` 通过。
 
 ### 新增：自研撤销 / 重做命令与历史接口
 

@@ -23,6 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -341,7 +342,7 @@ public final class FcpCommands {
 
         CurveDrawer.DrawResult result = CurveDrawer.draw(level, system, targets, domain, step, state);
         if (!result.changes().isEmpty()) {
-            UndoRedoManager.INSTANCE.push(new EditRecord(system.getName(), result.changes()));
+            UndoRedoManager.INSTANCE.push(sourceKey(source), new EditRecord(system.getName(), result.changes()));
         }
         source.sendSuccess(() -> Component.literal("绘制完成，共放置 " + result.placed() + " 个方块"), false);
         for (String problem : result.problems()) {
@@ -357,7 +358,7 @@ public final class FcpCommands {
             return 0;
         }
         ServerLevel level = source.getLevel();
-        EditRecord record = UndoRedoManager.INSTANCE.undo(level);
+        EditRecord record = UndoRedoManager.INSTANCE.undo(sourceKey(source), level);
         if (record == null) {
             source.sendFailure(Component.literal("没有可撤销的操作"));
             return 0;
@@ -374,7 +375,7 @@ public final class FcpCommands {
             return 0;
         }
         ServerLevel level = source.getLevel();
-        EditRecord record = UndoRedoManager.INSTANCE.redo(level);
+        EditRecord record = UndoRedoManager.INSTANCE.redo(sourceKey(source), level);
         if (record == null) {
             source.sendFailure(Component.literal("没有可重做的操作"));
             return 0;
@@ -382,6 +383,16 @@ public final class FcpCommands {
         source.sendSuccess(() -> Component.literal("已重做最近撤销的绘制" + formatLabel(record)
                 + "，共 " + record.size() + " 个方块"), false);
         return 1;
+    }
+
+    /**
+     * 解析历史隔离键：真人玩家取 UUID；控制台、命令方块等无玩家实体的来源归 {@link UndoRedoManager#CONSOLE_KEY}。
+     */
+    private static String sourceKey(CommandSourceStack source) {
+        if (source.getEntity() instanceof Player player) {
+            return player.getUUID().toString();
+        }
+        return UndoRedoManager.CONSOLE_KEY;
     }
 
     private static String formatLabel(EditRecord record) {
