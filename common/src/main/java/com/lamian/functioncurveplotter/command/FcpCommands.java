@@ -3,6 +3,8 @@ package com.lamian.functioncurveplotter.command;
 import com.lamian.functioncurveplotter.coord.CoordinateSystem;
 import com.lamian.functioncurveplotter.coord.Curve;
 import com.lamian.functioncurveplotter.draw.CurveDrawer;
+import com.lamian.functioncurveplotter.history.EditRecord;
+import com.lamian.functioncurveplotter.history.UndoRedoManager;
 import com.lamian.functioncurveplotter.math.Domain;
 import com.lamian.functioncurveplotter.math.ExpressionParser;
 import com.lamian.functioncurveplotter.store.CoordinateSystemStore;
@@ -85,7 +87,9 @@ public final class FcpCommands {
                 .then(Commands.literal("draw")
                         .then(Commands.argument("system", StringArgumentType.word())
                                 .then(allDraw)
-                                .then(singleDraw))));
+                                .then(singleDraw)))
+                .then(Commands.literal("undo").executes(FcpCommands::undoCommand))
+                .then(Commands.literal("redo").executes(FcpCommands::redoCommand)));
     }
 
     // ---- 坐标系 ----
@@ -336,11 +340,56 @@ public final class FcpCommands {
         ServerLevel level = source.getLevel();
 
         CurveDrawer.DrawResult result = CurveDrawer.draw(level, system, targets, domain, step, state);
+        if (!result.changes().isEmpty()) {
+            UndoRedoManager.INSTANCE.push(new EditRecord(system.getName(), result.changes()));
+        }
         source.sendSuccess(() -> Component.literal("绘制完成，共放置 " + result.placed() + " 个方块"), false);
         for (String problem : result.problems()) {
             source.sendFailure(Component.literal(problem));
         }
         return 1;
+    }
+
+    private static int undoCommand(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        if (!source.hasPermission(PERMISSION_LEVEL)) {
+            source.sendFailure(Component.literal("权限不足"));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        EditRecord record = UndoRedoManager.INSTANCE.undo(level);
+        if (record == null) {
+            source.sendFailure(Component.literal("没有可撤销的操作"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("已撤销最近一次绘制" + formatLabel(record)
+                + "，共 " + record.size() + " 个方块"), false);
+        return 1;
+    }
+
+    private static int redoCommand(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        if (!source.hasPermission(PERMISSION_LEVEL)) {
+            source.sendFailure(Component.literal("权限不足"));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        EditRecord record = UndoRedoManager.INSTANCE.redo(level);
+        if (record == null) {
+            source.sendFailure(Component.literal("没有可重做的操作"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("已重做最近撤销的绘制" + formatLabel(record)
+                + "，共 " + record.size() + " 个方块"), false);
+        return 1;
+    }
+
+    private static String formatLabel(EditRecord record) {
+        String label = record.label();
+        if (label == null || label.isEmpty()) {
+            return "";
+        }
+        return "（" + label + "）";
     }
 
     private static String fmt(double v) {

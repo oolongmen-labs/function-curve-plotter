@@ -2,6 +2,7 @@ package com.lamian.functioncurveplotter.draw;
 
 import com.lamian.functioncurveplotter.coord.CoordinateSystem;
 import com.lamian.functioncurveplotter.coord.Curve;
+import com.lamian.functioncurveplotter.history.BlockChange;
 import com.lamian.functioncurveplotter.math.Domain;
 import com.lamian.functioncurveplotter.math.ExpressionParser;
 import net.minecraft.core.BlockPos;
@@ -10,7 +11,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 依据坐标系与曲线定义，在世界中逐点放置方块绘制函数曲线。
@@ -34,8 +37,9 @@ public final class CurveDrawer {
      *
      * @param placed   实际放置的方块数量
      * @param problems 被跳过的曲线及其原因（含坏点位置）
+     * @param changes  本次放置产生的方块变更记录，供撤销 / 重做使用
      */
-    public record DrawResult(int placed, List<String> problems) {
+    public record DrawResult(int placed, List<String> problems, List<BlockChange> changes) {
     }
 
     /**
@@ -51,6 +55,7 @@ public final class CurveDrawer {
     public static DrawResult draw(ServerLevel level, CoordinateSystem system, List<Curve> targets,
                                   Domain domain, double step, BlockState state) {
         List<String> problems = new ArrayList<>();
+        Map<BlockPos, BlockChange> changeMap = new LinkedHashMap<>();
         int placed = 0;
         double ox = system.getOriginX();
         double oy = system.getOriginY();
@@ -108,10 +113,13 @@ public final class CurveDrawer {
                 }
                 if (level.setBlock(pos, state, 3)) {
                     placed++;
+                    if (!existing.equals(state)) {
+                        changeMap.put(pos, new BlockChange(pos, existing, state));
+                    }
                 }
             }
         }
-        return new DrawResult(placed, problems);
+        return new DrawResult(placed, problems, new ArrayList<>(changeMap.values()));
     }
 
     private static String formatBadPoints(List<Double> badPoints) {

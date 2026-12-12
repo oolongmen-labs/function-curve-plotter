@@ -82,6 +82,17 @@
 - 坐标换算：世界坐标 = 原点中心 + round(x)·横轴向量 + round(y)·纵轴向量，其中 `y = f(x)`。
 - 默认只替换空气方块，不破坏已有方块；超出世界边界的点自动跳过。
 
+### 撤销 / 重做
+
+| 命令 | 说明 |
+| --- | --- |
+| `/fcp undo` | 撤销最近一次绘制，逐格恢复为绘制前的方块状态；没有可撤销操作时给出提示。 |
+| `/fcp redo` | 重做最近被撤销的绘制；没有可重做操作时给出提示。 |
+
+- 历史记录为**服务端会话级内存**，不写入存档；服务端重启后历史清空，已落方块与存档坐标系不受影响。
+- 一次绘制作为一条历史记录；新绘制压栈后会清空重做栈，重做只能回溯到上一次绘制之后被撤销的内容。
+- 历史栈最多保留 64 条，超出丢弃最旧的记录。
+
 ### 表达式语法
 
 - 运算：`+ - * / ^`，括号，一元负号。
@@ -115,6 +126,10 @@
 
 # 7. 绘制坐标系内全部曲线，步长 1，石头
 /fcp draw my "(x>=-10 && x<=10)" 1 stone
+
+# 7.5 撤销最近一次绘制（方块恢复为空气），再重做恢复
+/fcp undo
+/fcp redo
 
 # 8. 查看全部坐标系
 /fcp system list
@@ -232,6 +247,17 @@ Curves are explicit of the form `y = f(x)`; only the name and expression are sto
 - Coordinate mapping: world position = origin center + round(x)·horizontal-axis vector + round(y)·vertical-axis vector, where `y = f(x)`.
 - Only air blocks are replaced by default; existing blocks are not destroyed. Points outside the world border are skipped automatically.
 
+### Undo / Redo
+
+| Command | Description |
+| --- | --- |
+| `/fcp undo` | Undo the most recent draw, restoring each block to its previous state; prompts if there is nothing to undo. |
+| `/fcp redo` | Redo the most recently undone draw; prompts if there is nothing to redo. |
+
+- History is kept in **server-session memory only** and is not persisted to the save; it clears after a server restart, while placed blocks and saved systems stay intact.
+- One draw is one history entry; a new draw clears the redo stack, so redo can only restore what was undone after the previous draw.
+- The history stack keeps at most 64 entries; older entries are dropped when the limit is exceeded.
+
 ### Expression Syntax
 
 - Operators: `+ - * / ^`, parentheses, unary minus.
@@ -265,6 +291,10 @@ Execute in the player operation order:
 
 # 7. Draw all curves in the system, step 1, stone
 /fcp draw my "(x>=-10 && x<=10)" 1 stone
+
+# 7.5 Undo the last draw (blocks return to air), then redo to restore
+/fcp undo
+/fcp redo
 
 # 8. List all systems
 /fcp system list
@@ -303,6 +333,14 @@ The changelog is kept in Chinese only, in the last section of this file.
 ---
 
 ## 更新记录（仅中文）
+
+### 新增：自研撤销 / 重做命令与历史接口
+
+- 新增 `history` 包：`BlockChange`（单格旧态/新态）、`EditRecord`（整批变更成一条记录）、`UndoRedoManager`（撤销/重做双栈单例，上限 64 条）。
+- `CurveDrawer` 落块前记录每格旧态与新态，返回变更清单；`/fcp draw` 绘制后把整批变更压入历史栈。
+- 新增命令 `/fcp undo`（撤销最近一次绘制，逐格恢复旧态）与 `/fcp redo`（重做最近撤销的绘制）；空栈给出友好提示，新绘制压栈后清空重做栈。
+- 历史为会话级内存，不写入存档，服务端重启后清空；已落方块与存档坐标系不受影响。
+- 回归：Fabric 服务端实测抛物线 7 块落块 → undo 回滚空气 → redo 恢复，空栈提示与新绘制清栈均通过；双端 `./gradlew build` BUILD SUCCESSFUL。
 
 ### 修复：CI 工作流适配双平台工程（JDK 17 + 多模块产物路径）
 
