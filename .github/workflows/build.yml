@@ -1,10 +1,12 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
+# 触发：推送到 main + 手动。维护者不使用 PR，pull_request 触发已移除。
+# 只在 main 上自动构建，分支中间提交不会刷失败邮件；
+# 需要某个分支的 jar 时，到 Actions 页面手动 Run workflow。
 
 name: build
-on: [pull_request, push]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
