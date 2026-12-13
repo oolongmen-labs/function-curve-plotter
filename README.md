@@ -37,7 +37,9 @@
 ./gradlew build
 ```
 
-构建产物分别位于 `fabric/build/libs/`（Fabric 端）与 `forge/build/libs/`（Forge 端）；common 业务代码只维护一份。IDE 导入与开发环境配置说明见 [Architectury 模板](https://github.com/architectury/architectury-templates)。
+构建产物分别位于 `fabric/build/libs/`（Fabric 端）与 `forge/build/libs/`（Forge 端）；common 业务代码只维护一份。
+
+**这两份 jar 直接入库**：`.gitignore` 只忽略编译中间件、`*-sources.jar` 与 `*-dev-shadow.jar`，`fabric/build/libs/*.jar`、`forge/build/libs/*.jar` 会被跟踪。改完代码构建一次并提交，GitHub 上随时能下到最新双端产物；根目录与 `common/` 下那两个 261 B 空壳、`*-transformProduction*.jar` 属中间件，不入库。IDE 导入与开发环境配置说明见 [Architectury 模板](https://github.com/architectury/architectury-templates)。
 
 ## 模块信息
 
@@ -94,7 +96,9 @@ Everything lives in this README, ordered for reading front to back. When the fil
 ./gradlew build
 ```
 
-Fabric artifacts go to `fabric/build/libs/` and Forge artifacts to `forge/build/libs/`; the common business code is maintained only once. For IDE import and dev environment setup, see the [Architectury templates](https://github.com/architectury/architectury-templates).
+Fabric artifacts go to `fabric/build/libs/` and Forge artifacts to `forge/build/libs/`; the common business code is maintained only once.
+
+**Both artifacts are committed**: only compiler intermediates, `*-sources.jar` and `*-dev-shadow.jar` stay ignored, while `fabric/build/libs/*.jar` and `forge/build/libs/*.jar` are tracked, so the repo always carries the latest dual-loader jars. The 261 B shells at the root and under `common/` plus `*-transformProduction*.jar` are intermediates and stay out. For IDE import and dev environment setup, see the [Architectury templates](https://github.com/architectury/architectury-templates).
 
 ## Mod Information
 
@@ -117,6 +121,11 @@ The changelog is kept in Chinese only, in the last section of this file.
 ---
 
 ## 更新记录（仅中文）
+
+### 仓库：双端 jar 入库（2026-12-13）
+
+- `.gitignore` 原先没有 `build/` 规则（构建目录整体裸露），现改为只放行 `fabric/build/libs/*.jar` 与 `forge/build/libs/*.jar`；`*-sources.jar`、`*-dev-shadow.jar`、`common/` 的 `*-transformProduction*.jar` 与 loom 缓存一律不入库。
+- 首次提交 Fabric 54 KB、Forge 55 KB 两个 remapJar，仓库里直接可下；以后每次构建完顺手提交。
 
 ### 文档：命令参考迁出至独立文档 `docs/COMMANDS.md`
 

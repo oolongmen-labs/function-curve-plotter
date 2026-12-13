@@ -1,6 +1,19 @@
 # gradle
 
 .gradle/
+
+# 构建产物：只放行双端 remapJar（fabric/forge 的 build/libs/*.jar）
+**/build/**
+!fabric/build/libs/
+!forge/build/libs/
+fabric/build/libs/*
+forge/build/libs/*
+!fabric/build/libs/*.jar
+!forge/build/libs/*.jar
+fabric/build/libs/*-sources.jar
+forge/build/libs/*-sources.jar
+fabric/build/libs/*-dev-shadow.jar
+forge/build/libs/*-dev-shadow.jar
 out/
 classes/
 
